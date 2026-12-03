@@ -1,0 +1,72 @@
+# 日常微调从这里开始。MiB 是数据量，W 是功率，s 是秒。
+
+[workload]
+total_mib = 150.0                # 基准场景总业务量
+initial_fraction = 0.90          # 开始时到齐 90%，其余各隙末分批到达
+arrival_shape_rate_bps = 70778.88 # 生成随机到达时序的采样参数。实际总量由上面两项决定
+
+[scene]
+satellites = 3
+cells = 40
+users_per_cell = 20
+beams = 6                        # 每星波束数
+subcarriers = 16                 # 每波束的资源块数
+subcarrier_bw_hz = 180000.0      # 每个资源块的带宽
+slots = 20
+dt = 1.0                         # 每隙秒数
+power_max_w = 0.20               # 单终端发射功率上限
+handover_s = 2.0                 # 每次切换的等待时长
+lambda0_bps = 5000.0             # 每个有数据但没传的终端，单位时长内扣的等效 bit
+rho = 0.995                      # 停传惩罚随绝对时隙衰减的系数
+
+# 轨道、站点与链路预算。仅调整负载或资源时不用修改这一段。
+altitude_m = 600000.0
+inclination_deg = 53.0
+phase_spacing_deg = 4.0
+center_lat_deg = 20.0
+center_lon_deg = 30.0
+cell_spacing_m = 34600.0
+cell_radius_m = 10000.0
+frequency_hz = 2000000000.0
+tx_gain_dbi = 0.0
+rx_gain_dbi = 30.0
+beamwidth_3db_deg = 4.4127029424360815
+max_attenuation_db = 30.0
+gt_dbk = 1.1
+elevation_min_deg = 35.0
+scan_max_deg = 50.0
+extra_loss_db = 2.0
+packet_bits = 10000.0
+
+[sweeps]
+payload_mib = [25.0, 75.0, 150.0, 225.0]
+power_max_w = [0.05, 0.10, 0.20, 0.40, 0.80]
+cells = [20, 30, 40, 50, 60]       # 每终端业务量固定，总量随小区数变化
+reference_cells = 60             # 各小区规模从同一布局截取，至少等于最大实验小区数
+include_controls = true          # 额外做窄带、全部数据初始到达两个对照
+narrow_subcarriers = 8
+narrow_bandwidth_hz = 15000.0
+
+[ga]
+population = 32
+generations = 20                 # 实际滚动调度的最多进化代数
+tournament = 3
+elites = 2
+crossover = 0.90
+mutation = 0.05
+stall_generations = 21
+relative_tolerance = 0.0001
+
+[ppo]
+model_seeds = [4101, 4202, 4303]  # models/ 里的三份已训练权重
+power_levels = [0.25, 0.50, 0.75, 1.0] # 第一阶段候选功率占上限的比例
+beam_rounds = 2                  # 初步资源搜索每颗卫星最多调整几轮
+tone_passes = 3                  # 联合换频搜索的遍数
+power_sweeps = 2                 # 每轮连续功率精修最多逐链路扫描几遍
+
+[experiment]
+test_seeds = [19000, 19001, 19002, 19003, 19004, 19005, 19006, 19007, 19008, 19009]
+convergence_seeds = [2100003, 2100004, 2100005, 2100006, 2100007, 2100008, 2100009, 2100010, 2100011, 2100012]
+convergence_generations = 60     # 收敛图固定同一个首隙问题，单独搜索 60 代
+workers = 6                      # 同时运行不同场景的进程数
+save_traces = true               # 保存逐隙数组，方便回查某个终端何时传输或停传
